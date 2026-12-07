@@ -1,7 +1,10 @@
 import {InventoryHelper} from './InventoryHelper'
 import {CapsuleNamesMap} from './StorageHelper'
 
+export type ExportTarget = 'download' | 'clipboard'
+
 export interface ExportOptions {
+    target: ExportTarget
     includeKeys: boolean
     polygonOnly: boolean
     detailed: boolean
@@ -22,7 +25,12 @@ export class ExportHelper {
         this.capsuleNames = capsuleNames
     }
 
-    public async exportAll(options: ExportOptions): Promise<void> {
+    /**
+     * Downloads the export as a JSON file or copies it to the clipboard.
+     *
+     * @return a message for the user, or undefined when nothing was exported
+     */
+    public async exportAll(options: ExportOptions): Promise<string | undefined> {
         const exportData: Record<string, unknown> = {}
 
         if (options.includeAgent) {
@@ -33,7 +41,7 @@ export class ExportHelper {
         if (options.includeKeys) {
             if (options.polygonOnly && !this.hasDrawnPolygons()) {
                 alert('No drawn polygons found. Use the Draw Tools plugin to draw a polygon on the map first.')
-                return
+                return undefined
             }
 
             const keys = await this.inventoryHelper.getKeysInfo()
@@ -68,7 +76,7 @@ export class ExportHelper {
 
             if (options.polygonOnly && keysData.length === 0) {
                 alert('No keys found inside the drawn polygon(s).')
-                return
+                return undefined
             }
 
             exportData.keys = keysData
@@ -90,8 +98,15 @@ export class ExportHelper {
             exportData.boosts = Object.fromEntries(await this.inventoryHelper.getBoostsInfo())
         }
 
-        const timestamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '')
         const json = JSON.stringify(exportData, undefined, 2)
+
+        if (options.target === 'clipboard') {
+            return await this.copyToClipboard(json)
+                ? 'Copied to the clipboard.'
+                : 'The browser did not allow copying. Use Export to download the file.'
+        }
+
+        const timestamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '')
         const blob = new Blob([json], {type: 'application/json'})
         const url = URL.createObjectURL(blob)
         const anchor = document.createElement('a')
@@ -99,6 +114,29 @@ export class ExportHelper {
         anchor.download = `kinventory-export-${timestamp}.json`
         anchor.click()
         URL.revokeObjectURL(url)
+
+        return `Downloaded ${anchor.download}.`
+    }
+
+    private async copyToClipboard(text: string): Promise<boolean> {
+        try {
+            await navigator.clipboard.writeText(text)
+
+            return true
+        } catch {
+            // Older browsers and IITC Mobile: copy from a hidden text field.
+            const textarea = document.createElement('textarea')
+            textarea.value = text
+            textarea.style.position = 'fixed'
+            textarea.style.opacity = '0'
+            document.body.append(textarea)
+            textarea.select()
+            // eslint-disable-next-line @typescript-eslint/no-deprecated
+            const copied = document.execCommand('copy')
+            textarea.remove()
+
+            return copied
+        }
     }
 
     private hasDrawnPolygons(): boolean {

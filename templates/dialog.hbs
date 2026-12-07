@@ -166,7 +166,9 @@
                         Include agent name
                     </label>
                 </fieldset>
-                <button type="button" onclick="{{plugin}}.exportFromForm()">Export</button>
+                <button type="button" onclick="{{plugin}}.exportFromForm('download')">Export</button>
+                <button type="button" onclick="{{plugin}}.exportFromForm('clipboard')">Copy to clipboard</button>
+                <span class="export-status" id="{{prefix}}-export-status"></span>
             </form>
         </div>
 

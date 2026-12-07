@@ -1,7 +1,7 @@
 import * as Plugin from "iitcpluginkit"
 
 import DialogHelper from './DialogHelper'
-import {ExportHelper} from './ExportHelper'
+import {ExportHelper, ExportTarget} from './ExportHelper'
 import {InventoryHelper} from './InventoryHelper'
 import {LayerHelper} from './LayerHelper'
 import {SidebarHelper} from './SidebarHelper'
@@ -64,11 +64,15 @@ class KuKuInventory implements Plugin.Class {
         this.layerHelper.setDisplayMode(mode)
     }
 
-    public async exportFromForm() {
+    public async exportFromForm(target: ExportTarget = 'download') {
         const scope = document.querySelector<HTMLInputElement>(`input[name="${PLUGIN_NAME}-export-scope"]:checked`)?.value ?? 'all'
         const detail = document.querySelector<HTMLInputElement>(`input[name="${PLUGIN_NAME}-export-detail"]:checked`)?.value ?? 'total'
         const inv = (document.getElementById(`${PLUGIN_NAME}-export-inventory`) as HTMLInputElement | null)?.checked ?? false
-        await this.exportHelper.exportAll({
+        const status = document.getElementById(`${PLUGIN_NAME}-export-status`)
+        if (status) status.textContent = ''
+
+        const result = await this.exportHelper.exportAll({
+            target,
             includeKeys: (document.getElementById(`${PLUGIN_NAME}-export-keys`) as HTMLInputElement | null)?.checked ?? false,
             polygonOnly: scope === 'polygon',
             detailed: detail === 'detailed',
@@ -79,6 +83,8 @@ class KuKuInventory implements Plugin.Class {
             boosts: inv && ((document.getElementById(`${PLUGIN_NAME}-export-inv-boosts`) as HTMLInputElement | null)?.checked ?? false),
             includeAgent: (document.getElementById(`${PLUGIN_NAME}-export-agent`) as HTMLInputElement | null)?.checked ?? false,
         })
+
+        if (status && result) status.textContent = result
     }
 
     public async storeCapsuleNames() {

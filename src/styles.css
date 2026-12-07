@@ -313,3 +313,8 @@ span.cnt, td.cnt {
 .img-TRANSMUTER_DEFENSE-VERY_RARE {
     background-image: url('/img/ico/ITO_EN_Transmuter_Positive.png');
 }
+
+.export-form .export-status {
+    margin-left: 0.5em;
+    font-style: italic;
+}
